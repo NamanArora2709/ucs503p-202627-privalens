@@ -149,7 +149,9 @@ PrivaLens has been empirically validated against real-world test sets and commer
 
 ## 🚀 Interactive Prototype Demonstration
 
-The PrivaLens prototype (v0.3) is fully functional and executable locally.
+The PrivaLens prototype (v0.3) is live in production on Vercel and executable locally:
+
+* **🌐 Live Production URL:** **[https://privalens-ruddy.vercel.app](https://privalens-ruddy.vercel.app)**
 
 ### 1. Running the Full-Stack Application
 

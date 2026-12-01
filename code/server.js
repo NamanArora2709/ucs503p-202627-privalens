@@ -123,11 +123,15 @@ app.get("*", (req, res) => {
   res.sendFile(path.join(__dirname, "public", "index.html"));
 });
 
-app.listen(PORT, () => {
-  console.log(`\n======================================================`);
-  console.log(`🚀 PrivaLens Prototype Demo v0.3 is live!`);
-  console.log(`🌐 Local URL: http://localhost:${PORT}`);
-  console.log(`👥 Project Lead: Naman Arora (1024160029)`);
-  console.log(`🏫 TIET Patiala • UCS503 Software Engineering`);
-  console.log(`======================================================\n`);
-});
+if (!process.env.VERCEL) {
+  app.listen(PORT, () => {
+    console.log(`\n======================================================`);
+    console.log(`🚀 PrivaLens Prototype Demo v0.3 is live!`);
+    console.log(`🌐 Local URL: http://localhost:${PORT}`);
+    console.log(`👥 Project Lead: Naman Arora (1024160029)`);
+    console.log(`🏫 TIET Patiala • UCS503 Software Engineering`);
+    console.log(`======================================================\n`);
+  });
+}
+
+module.exports = app;

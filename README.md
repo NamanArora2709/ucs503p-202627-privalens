@@ -185,6 +185,8 @@ ucs503p-202627-privalens/
 
 ## 🚀 Getting Started
 
+**🌐 Live Deployed Application (Vercel):** **[https://privalens-ruddy.vercel.app](https://privalens-ruddy.vercel.app)**
+
 ### 1. Prerequisites
 - **Node.js**: `v18.0.0` or higher (tested on `v22.18.0`)
 - **npm**: `v9.0.0` or higher (tested on `v11.5.2`)
