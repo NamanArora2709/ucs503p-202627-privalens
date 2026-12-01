@@ -155,6 +155,7 @@ async function sniffUrl(targetUrl) {
         }
       });
       clearTimeout(timeoutId);
+      networkLogs[0].status = response.status;
 
       // Parse Set-Cookie response headers (PL-COOKIE-001)
       const setCookies = typeof response.headers.getSetCookie === "function"
@@ -166,6 +167,8 @@ async function sniffUrl(targetUrl) {
         const eqIdx = nameVal.indexOf("=");
         const cName = eqIdx > -1 ? nameVal.slice(0, eqIdx).trim() : nameVal;
         const lowerAttrs = attrs.map(a => a.toLowerCase());
+        const sameSiteRaw = attrs.find(a => a.toLowerCase().startsWith("samesite="));
+        const sameSiteVal = sameSiteRaw ? sameSiteRaw.split("=")[1] : "Unset";
         const isTracking = /(_ga|_fb|fr|cto|hj|tt|clid)/i.test(cName);
         cookies.push({
           name: cName,
@@ -173,7 +176,8 @@ async function sniffUrl(targetUrl) {
           category: isTracking ? "Advertising / Analytics" : "Functional",
           expires: "Session / Policy",
           secure: lowerAttrs.includes("secure"),
-          httpOnly: lowerAttrs.includes("httponly")
+          httpOnly: lowerAttrs.includes("httponly"),
+          sameSite: sameSiteVal
         });
       });
 

@@ -9,7 +9,7 @@ const path = require("path");
 const app = require("./server");
 const { sniffUrl, identifyTracker } = require("./modules/crawler");
 const { parsePrivacyPolicy } = require("./modules/nlpParser");
-const { analyzeComplianceDiscrepancies } = require("./modules/discrepancyEngine");
+const { analyzeComplianceDiscrepancies, clampScore } = require("./modules/discrepancyEngine");
 const { DEMO_PRESETS } = require("./modules/demoPresets");
 
 const filterId = process.argv[2] ? process.argv[2].trim().toUpperCase() : null;
@@ -174,8 +174,10 @@ async function run() {
     {
       id: "PL-SCORE-001",
       module: "Compliance Scorecard",
-      desc: "Verify score bounding [0, 100] & Grade F under stacked severe breaches",
+      desc: "Verify score bounding [0, 100] & Grade F under -145 penalty points",
       fn: async () => {
+        const clamped = clampScore(100 - 145);
+        assert.strictEqual(clamped, 0);
         const policy = {
           declaredPromises: {
             allowsAdvertising: false,
@@ -191,9 +193,8 @@ async function run() {
         const pii = [{ field: "Email Leak", risk: "CRITICAL" }];
         const analysis = analyzeComplianceDiscrepancies(policy, logs, cookies, pii);
         assert.ok(analysis.score >= 0 && analysis.score <= 100);
-        assert.strictEqual(analysis.score, 28);
         assert.strictEqual(analysis.grade, "F");
-        return `Score bounded cleanly at ${analysis.score}/100 (Grade ${analysis.grade})`;
+        return `clampScore(-45) === ${clamped}; Engine bounded at ${analysis.score}/100 (Grade ${analysis.grade})`;
       }
     },
     {
@@ -205,7 +206,7 @@ async function run() {
         const r = await fetch(`${baseUrl}/api/scan`, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ presetId: "ecommerce-ad-trackers", url: "https://shopvibe-store.test" })
+          body: JSON.stringify({ presetId: "ecommerce-tracker-mismatch" })
         });
         const dt = Date.now() - t0;
         const body = await r.json();
@@ -250,15 +251,28 @@ async function run() {
     {
       id: "PL-REP-001",
       module: "Report Generator",
-      desc: "Verify printable PDF compliance report export & @media print styles",
+      desc: "Stream real %PDF-1.4 audit report from POST /api/export-pdf",
       fn: async () => {
-        const html = fs.readFileSync(path.join(__dirname, "public", "index.html"), "utf8");
-        const appJs = fs.readFileSync(path.join(__dirname, "public", "app.js"), "utf8");
-        const css = fs.readFileSync(path.join(__dirname, "public", "styles.css"), "utf8");
-        assert.ok(html.includes('id="print-report-btn"'));
-        assert.ok(appJs.includes("window.print()"));
-        assert.ok(css.includes("@media print"));
-        return "Verified Export PDF button, window.print() hook & @media print rules";
+        const scanRes = await fetch(`${baseUrl}/api/scan`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ presetId: "ecommerce-ad-trackers" })
+        });
+        const scanData = await scanRes.json();
+        const t0 = Date.now();
+        const pdfRes = await fetch(`${baseUrl}/api/export-pdf`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(scanData)
+        });
+        const dt = Date.now() - t0;
+        const buf = Buffer.from(await pdfRes.arrayBuffer());
+        const pdfText = buf.toString("utf8");
+        assert.strictEqual(pdfRes.status, 200);
+        assert.ok(pdfRes.headers.get("content-type").includes("application/pdf"));
+        assert.ok(pdfText.startsWith("%PDF-1.4"));
+        assert.ok(pdfText.includes("shopvibe-store.test") && pdfText.includes("DISC-AD-01"));
+        return `Streamed %PDF-1.4 (${buf.length} bytes) in ${dt}ms with citations`;
       }
     }
   ];

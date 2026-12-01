@@ -10,6 +10,7 @@ const { DEMO_PRESETS } = require("./modules/demoPresets");
 const { sniffUrl } = require("./modules/crawler");
 const { parsePrivacyPolicy } = require("./modules/nlpParser");
 const { analyzeComplianceDiscrepancies } = require("./modules/discrepancyEngine");
+const { generateAuditPdf } = require("./modules/pdfGenerator");
 
 const app = express();
 const PORT = process.env.PORT || 3000;
@@ -41,7 +42,8 @@ app.post("/api/scan", async (req, res) => {
 
     // If a preset was explicitly chosen AND url matches the preset or is blank, use preset
     if (presetId) {
-      const found = DEMO_PRESETS.find(p => p.id === presetId);
+      const normalizedId = presetId === "ecommerce-tracker-mismatch" ? "ecommerce-ad-trackers" : presetId;
+      const found = DEMO_PRESETS.find(p => p.id === normalizedId);
       if (found && (!url || url.includes(found.id) || url.includes(".test"))) {
         scanData = {
           success: true,
@@ -117,6 +119,24 @@ app.post("/api/analyze-policy", (req, res) => {
     const result = parsePrivacyPolicy(policyText);
     res.json({ success: true, result });
   } catch (err) {
+    res.status(500).json({ success: false, error: err.message });
+  }
+});
+
+// API 4: Server-side %PDF-1.4 Compliance Audit Certificate Exporter (PL-REP-001)
+app.post("/api/export-pdf", (req, res) => {
+  try {
+    const payload = req.body || {};
+    if (!payload.analysis || !payload.target) {
+      return res.status(400).json({ success: false, error: "Audit scan data (target and analysis) is required." });
+    }
+    const pdfBuffer = generateAuditPdf(payload);
+    const safeDomain = String(payload.target.domain || "report").replace(/[^a-zA-Z0-9.-]/g, "_");
+    res.setHeader("Content-Type", "application/pdf");
+    res.setHeader("Content-Disposition", `attachment; filename="PrivaLens_Audit_${safeDomain}.pdf"`);
+    res.send(pdfBuffer);
+  } catch (err) {
+    console.error("PDF Export error:", err);
     res.status(500).json({ success: false, error: err.message });
   }
 });

@@ -1,5 +1,9 @@
 // PrivaLens Discrepancy Matrix & Compliance Scoring Engine (Prototype v0.3)
 
+function clampScore(rawScore) {
+  return Math.max(0, Math.min(100, rawScore));
+}
+
 /**
  * Cross-references extracted policy promises against intercepted runtime network flows and cookies.
  */
@@ -76,7 +80,7 @@ function analyzeComplianceDiscrepancies(parsedPolicy, networkLogs, cookies, dete
   }
 
   // Clamp score strictly between 0 and 100
-  score = Math.max(0, Math.min(100, score));
+  score = clampScore(score);
 
   // Determine Grade
   let grade = "A";
@@ -117,4 +121,4 @@ function analyzeComplianceDiscrepancies(parsedPolicy, networkLogs, cookies, dete
   };
 }
 
-module.exports = { analyzeComplianceDiscrepancies };
+module.exports = { analyzeComplianceDiscrepancies, clampScore };

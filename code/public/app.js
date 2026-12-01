@@ -24,6 +24,7 @@ document.addEventListener("DOMContentLoaded", () => {
   const printReportBtn = document.getElementById("print-report-btn");
 
   let activePresetId = "ecommerce-ad-trackers";
+  let lastScanData = null;
 
   // When user types or edits in URL input, clear preset selection
   urlInput.addEventListener("input", () => {
@@ -154,6 +155,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
   // Render Full Scorecard & Detailed Tabs
   function renderResults(data) {
+    lastScanData = data;
     const analysis = data.analysis;
     const target = data.target;
 
@@ -269,15 +271,21 @@ document.addEventListener("DOMContentLoaded", () => {
       const tr = document.createElement("tr");
       tr.className = "hover:bg-slate-800/40 transition";
       const riskCls = req.risk === "CRITICAL" ? "text-rose-400 font-bold" : req.risk === "HIGH" ? "text-amber-400" : "text-slate-400";
+      const statusCode = req.status || 200;
+      const statusCls = statusCode >= 400 ? "bg-rose-500/20 text-rose-300" : statusCode === 204 ? "bg-amber-500/20 text-amber-300" : "bg-emerald-500/15 text-emerald-300";
       tr.innerHTML = `
         <td class="py-2.5 px-3">
           <span class="px-1.5 py-0.5 rounded text-[10px] font-bold ${req.method === 'POST' ? 'bg-indigo-500/20 text-indigo-300' : 'bg-emerald-500/20 text-emerald-300'}">${req.method}</span>
+        </td>
+        <td class="py-2.5 px-3">
+          <span class="px-1.5 py-0.5 rounded text-[10px] font-bold ${statusCls}">${statusCode}</span>
         </td>
         <td class="py-2.5 px-3 max-w-xs truncate" title="${req.url}">
           <span class="text-slate-200 font-medium">${req.domain}</span>
           <div class="text-[10px] text-slate-500 truncate">${req.url}</div>
         </td>
         <td class="py-2.5 px-3 text-slate-300">${req.category}</td>
+        <td class="py-2.5 px-3 text-slate-400 whitespace-nowrap">${req.payloadSize || '-'}</td>
         <td class="py-2.5 px-3">
           ${req.isTracker ? `<span class="text-amber-400 font-semibold">${req.trackerName || 'Tracker'}</span>` : `<span class="text-slate-500">First-Party</span>`}
         </td>
@@ -301,15 +309,28 @@ document.addEventListener("DOMContentLoaded", () => {
           <span class="px-2 py-0.5 rounded text-[10px] ${c.category === 'Essential' ? 'bg-emerald-500/10 text-emerald-400 border border-emerald-500/20' : 'bg-amber-500/10 text-amber-400 border border-amber-500/20'}">${c.category}</span>
         </td>
         <td class="py-2.5 px-3 text-slate-400">${c.expires}</td>
-        <td class="py-2.5 px-3 text-[10px]">
-          ${c.secure ? '<span class="text-emerald-400 mr-1.5 font-bold">Secure</span>' : ''}
-          ${c.httpOnly ? '<span class="text-blue-400 font-bold">HttpOnly</span>' : ''}
+        <td class="py-2.5 px-3 text-[10px] whitespace-nowrap">
+          ${c.secure ? '<span class="text-emerald-400 mr-1.5 font-bold">Secure</span>' : '<span class="text-rose-400 mr-1.5 font-semibold">No Secure</span>'}
+          ${c.httpOnly ? '<span class="text-blue-400 mr-1.5 font-bold">HttpOnly</span>' : '<span class="text-amber-400 mr-1.5 font-semibold">No HttpOnly</span>'}
+          <span class="text-slate-400">SameSite=${c.sameSite || (c.category === 'Essential' ? 'Lax' : 'None')}</span>
         </td>
       `;
       cookTbody.appendChild(tr);
     });
 
-    // Render Tab 4: NLP Policy Clauses
+    // Render Tab 4: NLP Policy Clauses & Declared Promises
+    const promisesBar = document.getElementById("nlp-promises-bar");
+    if (promisesBar && data.parsedPolicy && data.parsedPolicy.declaredPromises) {
+      const p = data.parsedPolicy.declaredPromises;
+      promisesBar.innerHTML = `
+        <span class="text-slate-400 font-semibold mr-1">Extracted Promises:</span>
+        <span class="px-2 py-0.5 rounded border ${p.allowsAdvertising ? 'bg-amber-500/10 text-amber-300 border-amber-500/30' : 'bg-emerald-500/10 text-emerald-300 border-emerald-500/30'}">allowsAdvertising: <b>${p.allowsAdvertising}</b></span>
+        <span class="px-2 py-0.5 rounded border bg-slate-900 text-slate-300 border-slate-700">claimsEssentialCookiesOnly: <b>${p.claimsEssentialCookiesOnly}</b></span>
+        <span class="px-2 py-0.5 rounded border bg-slate-900 text-slate-300 border-slate-700">allowsThirdPartySharing: <b>${p.allowsThirdPartySharing}</b></span>
+        <span class="px-2 py-0.5 rounded border bg-slate-900 text-slate-300 border-slate-700">claimsNoPIILeaks: <b>${p.claimsNoPIILeaks}</b></span>
+      `;
+    }
+
     const nlpList = document.getElementById("nlp-clauses-list");
     nlpList.innerHTML = "";
 
@@ -356,8 +377,31 @@ document.addEventListener("DOMContentLoaded", () => {
     });
   });
 
-  // Export PDF / Print Handler
-  printReportBtn.addEventListener("click", () => {
-    window.print();
+  // Export PDF Handler (Streams real %PDF-1.4 binary via /api/export-pdf, falls back to print)
+  printReportBtn.addEventListener("click", async () => {
+    if (!lastScanData) {
+      window.print();
+      return;
+    }
+    try {
+      const res = await fetch("/api/export-pdf", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(lastScanData)
+      });
+      if (!res.ok) throw new Error("PDF stream failed");
+      const blob = await res.blob();
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `PrivaLens_Audit_${lastScanData.target?.domain || "report"}.pdf`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+    } catch (err) {
+      console.warn("Falling back to browser print:", err);
+      window.print();
+    }
   });
 });
