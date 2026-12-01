@@ -23,7 +23,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
   const printReportBtn = document.getElementById("print-report-btn");
 
-  let activePresetId = null;
+  let activePresetId = "ecommerce-ad-trackers";
 
   // When user types or edits in URL input, clear preset selection
   urlInput.addEventListener("input", () => {

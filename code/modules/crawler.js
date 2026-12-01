@@ -18,15 +18,53 @@ const KNOWN_TRACKERS = [
 ];
 
 /**
+ * Identifies whether a script or beacon URL matches a known third-party tracker signature.
+ */
+function identifyTracker(targetUrl) {
+  try {
+    const u = new URL(targetUrl.startsWith("http") ? targetUrl : "https://" + targetUrl);
+    const fullTarget = (u.hostname + u.pathname).toLowerCase();
+    const match = KNOWN_TRACKERS.find(t => fullTarget.includes(t.domain));
+    return match || null;
+  } catch (e) {
+    return null;
+  }
+}
+
+/**
  * Sniffs any live or custom website URL, extracts PII from query strings/payloads, and discovers third-party tracking beacons.
  */
 async function sniffUrl(targetUrl) {
   try {
-    let parsedUrl = new URL(targetUrl);
-    if (!parsedUrl.protocol.startsWith("http")) {
-      parsedUrl = new URL("https://" + targetUrl);
+    if (!targetUrl || typeof targetUrl !== "string" || /\s/.test(targetUrl.trim())) {
+      return {
+        success: false,
+        statusCode: 400,
+        code: "INVALID_URL",
+        error: "Invalid URL provided"
+      };
     }
+
+    const trimmed = targetUrl.trim();
+    if (!trimmed.startsWith("http://") && !trimmed.startsWith("https://") && !trimmed.includes(".")) {
+      return {
+        success: false,
+        statusCode: 400,
+        code: "INVALID_URL",
+        error: "Invalid URL provided: missing protocol or valid domain"
+      };
+    }
+
+    let parsedUrl = new URL(trimmed.startsWith("http") ? trimmed : "https://" + trimmed);
     const domain = parsedUrl.hostname;
+    if (!domain || (!domain.includes(".") && domain !== "localhost")) {
+      return {
+        success: false,
+        statusCode: 400,
+        code: "INVALID_URL",
+        error: "Invalid URL provided: malformed hostname"
+      };
+    }
 
     const networkLogs = [
       {
@@ -105,7 +143,7 @@ async function sniffUrl(targetUrl) {
       });
     }
 
-    // --- 2. LIVE HTML FETCHING & SCRIPT EXTRACTION ---
+    // --- 2. LIVE HTML FETCHING, COOKIE HEADER INSPECTION & SCRIPT EXTRACTION ---
     let htmlContent = "";
     try {
       const controller = new AbortController();
@@ -117,8 +155,38 @@ async function sniffUrl(targetUrl) {
         }
       });
       clearTimeout(timeoutId);
+
+      // Parse Set-Cookie response headers (PL-COOKIE-001)
+      const setCookies = typeof response.headers.getSetCookie === "function"
+        ? response.headers.getSetCookie()
+        : [];
+      setCookies.forEach(rawCookie => {
+        const parts = rawCookie.split(";").map(s => s.trim());
+        const [nameVal, ...attrs] = parts;
+        const eqIdx = nameVal.indexOf("=");
+        const cName = eqIdx > -1 ? nameVal.slice(0, eqIdx).trim() : nameVal;
+        const lowerAttrs = attrs.map(a => a.toLowerCase());
+        const isTracking = /(_ga|_fb|fr|cto|hj|tt|clid)/i.test(cName);
+        cookies.push({
+          name: cName,
+          domain: `.${domain}`,
+          category: isTracking ? "Advertising / Analytics" : "Functional",
+          expires: "Session / Policy",
+          secure: lowerAttrs.includes("secure"),
+          httpOnly: lowerAttrs.includes("httponly")
+        });
+      });
+
       htmlContent = await response.text();
-    } catch (err) {}
+    } catch (err) {
+      const errCode = err?.cause?.code || err?.name || "FETCH_ERROR";
+      return {
+        success: false,
+        statusCode: 504,
+        code: errCode === "ENOTFOUND" ? "ERR_NAME_NOT_RESOLVED" : "ERR_DOMAIN_UNREACHABLE",
+        error: `Target domain unreachable (${errCode}): ${err.message}`
+      };
+    }
 
     // Parse script tags
     const scriptRegex = /<script\b[^>]*src=["']([^"']+)["'][^>]*>/gi;
@@ -189,9 +257,11 @@ async function sniffUrl(targetUrl) {
   } catch (err) {
     return {
       success: false,
-      error: `Invalid URL format: ${err.message}`
+      statusCode: 400,
+      code: "INVALID_URL",
+      error: `Invalid URL provided: ${err.message}`
     };
   }
 }
 
-module.exports = { sniffUrl, KNOWN_TRACKERS };
+module.exports = { sniffUrl, identifyTracker, KNOWN_TRACKERS };

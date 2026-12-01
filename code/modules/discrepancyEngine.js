@@ -75,8 +75,8 @@ function analyzeComplianceDiscrepancies(parsedPolicy, networkLogs, cookies, dete
     score -= 14;
   }
 
-  // Clamp score
-  score = Math.max(10, Math.min(100, score));
+  // Clamp score strictly between 0 and 100
+  score = Math.max(0, Math.min(100, score));
 
   // Determine Grade
   let grade = "A";

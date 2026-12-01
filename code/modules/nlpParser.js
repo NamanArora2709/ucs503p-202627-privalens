@@ -8,6 +8,7 @@ function parsePrivacyPolicy(rawText) {
   if (!rawText || typeof rawText !== "string") {
     return {
       rawLength: 0,
+      clausesCount: 0,
       clauses: [],
       declaredPromises: {
         allowsAdvertising: false,
@@ -19,7 +20,12 @@ function parsePrivacyPolicy(rawText) {
     };
   }
 
-  const lines = rawText
+  const cleanedText = rawText
+    .replace(/<script[\s\S]*?<\/script>/gi, " ")
+    .replace(/<style[\s\S]*?<\/style>/gi, " ")
+    .replace(/<[^>]+>/g, "\n");
+
+  const lines = cleanedText
     .split(/\n+/)
     .map(line => line.trim())
     .filter(line => line.length > 10);

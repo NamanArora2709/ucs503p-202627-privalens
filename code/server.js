@@ -57,21 +57,24 @@ app.post("/api/scan", async (req, res) => {
 
     // Otherwise run crawler sniffer on live URL
     if (!scanData) {
-      if (!url) {
-        return res.status(400).json({ success: false, error: "Please provide a target URL or select a preset." });
+      if (!url || typeof url !== "string" || /\s/.test(url.trim())) {
+        return res.status(400).json({ success: false, error: "Invalid URL provided." });
       }
       let target = url.trim();
       if (!target.startsWith("http://") && !target.startsWith("https://")) {
+        if (!target.includes(".")) {
+          return res.status(400).json({ success: false, error: "Invalid URL provided: missing protocol or valid domain." });
+        }
         target = "https://" + target;
       }
       scanData = await sniffUrl(target);
-      if (customPolicy) {
+      if (customPolicy && scanData.success) {
         scanData.policyText = customPolicy;
       }
     }
 
     if (!scanData.success) {
-      return res.status(400).json(scanData);
+      return res.status(scanData.statusCode || 400).json(scanData);
     }
 
     // Step 2: NLP Policy Extraction & Classification
@@ -123,7 +126,7 @@ app.get("*", (req, res) => {
   res.sendFile(path.join(__dirname, "public", "index.html"));
 });
 
-if (!process.env.VERCEL) {
+if (require.main === module && !process.env.VERCEL) {
   app.listen(PORT, () => {
     console.log(`\n======================================================`);
     console.log(`🚀 PrivaLens Prototype Demo v0.3 is live!`);
