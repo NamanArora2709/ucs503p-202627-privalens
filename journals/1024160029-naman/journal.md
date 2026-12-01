@@ -102,3 +102,8 @@
 - **Documentation & Deliverables Verification:** Updated `README.md` and `docs/index.md` to reference the consolidated single-page Gantt chart, updated test suite, and proposal deck paths.
 - **Team Coordination & Capstone Viva Readiness:** Synchronized all member journals (Naman, Prabhrajwin, Ishmanjot) reflecting complete lifecycle delivery, verified containerized builds, and finalized materials for the final capstone presentation and viva demonstration.
 
+## Final Submission & Repository Synchronization (Nov 27 - Dec 01)
+- **Final Capstone Report Compilation:** Compiled and verified the 26-page publication-grade **Final Project Report** (`project-report-final/PrivaLens_Final_Report.pdf` and `PrivaLens_Final_Report.tex`), embedding tightly cropped, zoomed screenshots of all 8 UML diagrams alongside the 16-week Gantt chart and 15-case verification test suite.
+- **Final Presentation Deck:** Finalized the 10-slide dark-theme widescreen **Final Capstone Presentation Deck** (`project-report-final/PrivaLens_Final_Presentation.pdf`) structured strictly across the five prescribed sections (*Introduction, Background, Problem Statement, Your Solution, and Results*) with architectural diagrams and live localhost application screenshots.
+- **Repository & Documentation Cleanup:** Removed obsolete `project-report-final/TODO` placeholder and updated `README.md` and `docs/index.md` to reference all final compiled PDF and LaTeX deliverables.
+

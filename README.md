@@ -149,6 +149,10 @@ ucs503p-202627-privalens/
 │   ├── PrivaLens_Prototype_Presentation.pdf # MidTone Prototype Evaluation Deck (PDF)
 │   ├── PrivaLens_Report_Prototype.pdf      # Compiled Mid-Semester Evaluation Report (PDF)
 │   └── PrivaLens_Report_Prototype.tex      # LaTeX Source with 4 Embedded TikZ Figures
+├── project-report-final/                   # Final Capstone Project Deliverables (Completed Lifecycle)
+│   ├── PrivaLens_Final_Presentation.pdf    # Final Capstone Presentation Deck (PDF, 10 Slides / 5 Prescribed Sections)
+│   ├── PrivaLens_Final_Report.pdf          # Compiled Final Capstone Project Report (PDF, 26 Pages)
+│   └── PrivaLens_Final_Report.tex          # Comprehensive Final Project Report (LaTeX Source with all 8 UML Models)
 ├── mkdocs.yml                              # MkDocs Material configuration
 └── README.md                               # Project master documentation
 ```
@@ -161,6 +165,8 @@ ucs503p-202627-privalens/
 | :--- | :--- | :--- |
 | **Project Proposal Report** | Formal LaTeX project proposal document detailing problem formulation, scope, and technical roadmap | [View Proposal PDF](project-proposal/PrivaLens_Proposal.pdf) |
 | **Project Proposal Pitch Deck** | Initial 10-slide project pitch presentation deck covering motivation, architecture, and regulatory scope | [View Pitch Deck PDF](project-proposal/PrivaLens_Proposal_ppt.pdf) |
+| **Final Capstone Project Report** | Comprehensive 26-page LaTeX academic project report containing all 8 UML diagrams, 16-week Gantt schedule, and 15-case verification test suite | [View Final Report PDF](project-report-final/PrivaLens_Final_Report.pdf) • [View LaTeX Source](project-report-final/PrivaLens_Final_Report.tex) |
+| **Final Capstone Presentation Deck** | 10-slide dark-theme widescreen evaluation deck covering Introduction, Background, Problem Statement, Your Solution (with live demo), and Results | [View Final Deck PDF](project-report-final/PrivaLens_Final_Presentation.pdf) |
 | **Mid-Semester Prototype Report** | Comprehensive LaTeX academic evaluation report with architecture specs and benchmark tables | [View Prototype Report PDF](project-report-prototype-stage/PrivaLens_Report_Prototype.pdf) |
 | **Mid-Semester Prototype Presentation** | 6-Slide MidTone evaluation deck with architecture diagrams, regulatory matrix, and live demo results | [View Prototype Deck PDF](project-report-prototype-stage/PrivaLens_Prototype_Presentation.pdf) |
 | **UML Class Diagram** | Full 12-class structural architecture, inheritance hierarchy, associations, and multiplicity *(Designed & authored solely by Naman Arora)* | [View Class Diagram PDF](docs/Diagrams/Class_Diagram_PrivaLens/Class_Diagram_PrivaLens.pdf) |
